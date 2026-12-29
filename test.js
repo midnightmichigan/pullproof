@@ -1,0 +1,10 @@
+const P=require('./app.js');const assert=require('assert');
+const inv=P.parseInventory('850000111222,7099,14,Aisle 3,2027-06-05,Bar\n850000111222,7200,9,Aisle 3,2027-09-01,Bar\n012345678905,A100,22,End cap,2026-03-01,Snack');
+const n=P.parseNotice('RECALL UPC 850000111222 Lot 7099 and Lot 7102 allergen');
+assert.deepStrictEqual(n.upcs,['850000111222']);assert.ok(n.lots.includes('7099'));
+const rows=P.matchRecall(inv,n);
+assert.strictEqual(rows[0].status,'PULL');assert.strictEqual(rows[1].status,'CHECK-LOT');assert.strictEqual(rows[2].status,'CLEAR');
+assert.ok(P.registerLockCsv(rows).includes('PULL'));
+assert.ok(P.creditPacket('Store',rows,'notice','2026-12-29').includes('Units pulled: 14'));
+assert.ok(P.customerSign('Store',rows).includes('full refund'));
+console.log('ALL TESTS PASS',rows.map(r=>r.status).join(','));

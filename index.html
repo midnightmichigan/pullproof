@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PullProof — recall pull, proof & vendor-credit packet for small stores</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:980px;margin:auto;padding:24px}
+h1{font-size:42px;margin:8px 0}.sub{font-size:19px;color:#cbd5e1}textarea,input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff}
+button{background:#f59e0b;border:0;padding:12px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:18px;margin:16px 0}
+.pull{color:#f87171;font-weight:800}.check{color:#fbbf24;font-weight:800}.clear{color:#4ade80}
+pre{white-space:pre-wrap;background:#020617;padding:14px;border-radius:10px;overflow:auto}
+.price{font-size:30px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+@media print{button,.noprint{display:none}body{background:#fff;color:#000}.card{background:#fff}pre{background:#fff}}
+</style></head><body><main>
+<p>🛑 FOR INDEPENDENT GROCERS, PHARMACIES, DOLLAR & CONVENIENCE STORES</p>
+<h1>PullProof</h1>
+<p class="sub">Recall alerts tell you a product is dangerous. Nobody helps a small store <b>prove it pulled every unit and get vendor credit</b>. PullProof turns a recall notice + your shelf list into a pull list, register-lock CSV, quarantine labels, customer sign, and a vendor-credit packet — in minutes, no enterprise software, no sales call.</p>
+<div class="grid">
+<div class="card"><div class="price">Free</div><p>First recall packet. Paste a notice, check your shelves.</p></div>
+<div class="card"><div class="price">$19/store/mo</div><p>Unlimited packets, saved store profile, pull log history.</p></div>
+<div class="card"><div class="price">$49 one-time</div><p>Done-for-you packet during a live recall, same day.</p></div>
+</div>
+<div class="card noprint"><h2>1. Your store</h2><input id="store" value="Example Corner Grocery">
+<h2>2. Paste the recall notice</h2>
+<textarea id="notice" rows="6">URGENT RECALL: Example Bars 2oz UPC 850000111222 Lot 7099 and Lot 7102. Potential undeclared allergen. Remove from shelves immediately.</textarea>
+<h2>3. Your shelf list</h2><p>One per line: UPC, lot, qty, location, expiry, name</p>
+<textarea id="inv" rows="6">850000111222,7099,14,Aisle 3,2027-06-05,Example Bar Cherry
+850000111222,7200,9,Aisle 3,2027-09-01,Example Bar Cherry
+012345678905,A100,22,End cap,2026-03-01,Other Snack</textarea>
+<button onclick="run()">Check my shelves →</button>
+<button onclick="demo()">Load demo</button></div>
+<div class="card"><h2>Result</h2><div id="out">Press “Check my shelves”.</div></div>
+<div class="card"><h2>Vendor-credit packet</h2><pre id="packet"></pre>
+<button onclick="download('pullproof-credit-packet.txt',document.getElementById('packet').textContent)">Download packet</button>
+<button onclick="download('register-lock.csv',window._csv||'')">Download register-lock CSV</button>
+<button onclick="window.print()">Print packet + sign</button></div>
+<div class="card"><h2>Customer sign</h2><pre id="sign"></pre></div>
+<p><small>PullProof is a documentation aid, not legal/regulatory advice. Always follow the official recall notice and your distributor/health-department instructions. Demo data is fictional.</small></p>
+</main><script src="app.js"></script><script>
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();}
+function demo(){run();}
+function run(){
+ const inv=PullProof.parseInventory(document.getElementById('inv').value);
+ const notice=PullProof.parseNotice(document.getElementById('notice').value);
+ const rows=PullProof.matchRecall(inv,notice); window._csv=PullProof.registerLockCsv(rows);
+ document.getElementById('out').innerHTML=rows.map(r=>`<p class="${r.status==='PULL'?'pull':r.status==='CHECK-LOT'?'check':'clear'}">${r.status} — ${r.name||r.upc} · UPC ${r.upc} · lot ${r.lot} · qty ${r.qty} · ${r.location}</p>`).join('')+
+ '<p>Quarantine PULL units in a labeled box away from sale stock. Photograph each lot code. Block PULL/CHECK-LOT UPCs at the register until lots are verified.</p>';
+ const store=document.getElementById('store').value;
+ document.getElementById('packet').textContent=PullProof.creditPacket(store,rows,document.getElementById('notice').value,new Date().toISOString().slice(0,10));
+ document.getElementById('sign').textContent=PullProof.customerSign(store,rows);
+ try{localStorage.setItem('pullproof-log',JSON.stringify({at:new Date().toISOString(),rows}))}catch(e){}
+}
+run();
+</script></body></html>
